@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cây Thông Noel của Long</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: radial-gradient(circle at bottom, #1b2735 0%, #090a0f 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Segoe UI', sans-serif;
+      color: white;
+      overflow: hidden;
+    }
+    h1 {
+      margin-bottom: 6px;
+      font-size: 1.9rem;
+      text-shadow: 0 0 15px #ffd700;
+      z-index: 2;
+    }
+    .tree-container {
+      position: relative;
+      width: 400px;
+      height: 470px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      z-index: 2;
+    }
+    .star {
+      font-size: 46px;
+      color: #ffd700;
+      text-shadow: 0 0 20px #ffd700, 0 0 40px #ffaa00;
+      margin-bottom: -16px;
+      z-index: 3;
+      animation: pulse 1.5s infinite alternate;
+      pointer-events: none;
+    }
+    .layer {
+      width: 0; height: 0;
+      border-left: solid transparent;
+      border-right: solid transparent;
+      border-bottom: solid #0f5c2e;
+      filter: drop-shadow(0 8px 6px rgba(0,0,0,0.4));
+      pointer-events: none;
+    }
+    .layer-1 { border-left-width: 75px; border-right-width: 75px; border-bottom-width: 100px; z-index: 3; }
+    .layer-2 { border-left-width: 115px; border-right-width: 115px; border-bottom-width: 130px; margin-top: -45px; z-index: 2; border-bottom-color: #0c4d26; }
+    .layer-3 { border-left-width: 155px; border-right-width: 155px; border-bottom-width: 160px; margin-top: -55px; z-index: 1; border-bottom-color: #093d1e; }
+    .layer-4 { border-left-width: 190px; border-right-width: 190px; border-bottom-width: 180px; margin-top: -65px; z-index: 0; border-bottom-color: #073017; }
+    .trunk {
+      width: 50px; height: 60px;
+      background: linear-gradient(to right, #4a2c11, #6b3f19, #3b220c);
+      border-radius: 0 0 8px 8px;
+      margin-top: -4px;
+      pointer-events: none;
+    }
+    .ornament {
+      position: absolute;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: bold;
+      color: #fff;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+      box-shadow: 0 0 12px rgba(255, 255, 255, 0.5);
+      transform: translate(-50%, -50%);
+      z-index: 10;
+      animation: twinkle 2s infinite alternate;
+      white-space: nowrap;
+    }
+    .ornament.dragging {
+      cursor: grabbing;
+      transform: translate(-50%, -50%) scale(1.18);
+      box-shadow: 0 0 20px #fff;
+      z-index: 30;
+    }
+    .controls {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.12);
+      padding: 10px 14px;
+      border-radius: 12px;
+      backdrop-filter: blur(6px);
+    }
+    input {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: none;
+      outline: none;
+      font-size: 14px;
+      width: 175px;
+    }
+    button {
+      padding: 8px 14px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 14px;
+      transition: 0.2s;
+    }
+    .btn-add { background: #e63946; color: white; }
+    .btn-add:hover { background: #ff4d5a; }
+    .btn-snap { background: #2a9d8f; color: white; }
+    .btn-snap:hover { background: #34b8a8; }
+    .btn-hide { background: #457b9d; color: white; }
+    .btn-hide:hover { background: #5a9bc4; }
+    .hint {
+      margin-top: 6px;
+      font-size: 12px;
+      color: #bbb;
+      z-index: 20;
+      text-align: center;
+    }
+    .snowflake {
+      position: fixed;
+      top: -10px;
+      color: white;
+      pointer-events: none;
+      z-index: 1;
+      animation: fall linear infinite;
+    }
+    @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.15); } }
+    @keyframes twinkle { from { filter: brightness(0.9); } to { filter: brightness(1.25); } }
+    @keyframes fall { to { transform: translateY(105vh); } }
+  </style>
+</head>
+<body>
+
+  <h1>🎄 Merry Christmas MỌI NGƯỜI 🎄</h1>
+
+  <div class="tree-container" id="tree">
+    <div class="star">★</div>
+    <div class="layer layer-1"></div>
+    <div class="layer layer-2"></div>
+    <div class="layer layer-3"></div>
+    <div class="layer layer-4"></div>
+    <div class="trunk"></div>
+  </div>
+
+  <div class="controls" id="controls">
+    <input type="text" id="nameInput" placeholder="Nhập tên của bạn...">
+    <button class="btn-add" id="addBtn">Treo tên lên nè</button>
+    <button class="btn-snap" id="snapBtn">📸 Chụp ảnh</button>
+    <button class="btn-hide" id="hideBtn">Ẩn nút</button>
+  </div>
+  <div class="hint" id="hint">Kéo thả để đổi vị trí • Bấm vào tên để xóa • Bấm đúp màn hình để hiện lại nút</div>
+
+  <script>
+    const colors = ["#e63946", "#f4a261", "#2a9d8f", "#e9c46a", "#9b5de5", "#f15bb5", "#00bbf9", "#ff595e"];
+    const tree = document.getElementById("tree");
+    const nameInput = document.getElementById("nameInput");
+    const STORAGE_KEY = "cay_thong_noel_v2";
+
+    let friendsList = [];
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (Array.isArray(raw)) friendsList = raw;
+    } catch (e) {}
+
+    function saveFriends() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(friendsList)); } catch (e) {}
+    }
+
+    function renderOrnament(item) {
+      const el = document.createElement("div");
+      el.className = "ornament";
+      el.textContent = item.name;
+      el.style.left = item.x + "px";
+      el.style.top = item.y + "px";
+      el.style.backgroundColor = item.color;
+
+      let dragging = false, moved = false, sx = 0, sy = 0, ox = item.x, oy = item.y;
+
+      el.onpointerdown = (e) => {
+        e.preventDefault();
+        dragging = true; moved = false;
+        sx = e.clientX; sy = e.clientY;
+        ox = item.x; oy = item.y;
+        el.setPointerCapture(e.pointerId);
+        el.classList.add("dragging");
+      };
+
+      el.onpointermove = (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - sx, dy = e.clientY - sy;
+        if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
+        if (moved) {
+          item.x = Math.max(20, Math.min(380, ox + dx));
+          item.y = Math.max(20, Math.min(450, oy + dy));
+          el.style.left = item.x + "px";
+          el.style.top = item.y + "px";
+        }
+      };
+
+      el.onpointerup = (e) => {
+        if (!dragging) return;
+        dragging = false;
+        el.releasePointerCapture(e.pointerId);
+        el.classList.remove("dragging");
+        if (moved) {
+          saveFriends();
+        } else {
+          el.remove();
+          friendsList = friendsList.filter(f => f.id !== item.id);
+          saveFriends();
+        }
+      };
+
+      tree.appendChild(el);
+    }
+
+    function addFriend() {
+      const name = nameInput.value.trim();
+      if (!name) { nameInput.focus(); return; }
+
+      const y = Math.random() * 290 + 80;
+      const maxHalf = ((y - 70) / 320) * 150;
+      const x = 200 + (Math.random() * 2 - 1) * maxHalf;
+
+      const newItem = {
+        id: Date.now() + Math.random(),
+        name, x, y,
+        color: colors[Math.floor(Math.random() * colors.length)]
+      };
+      friendsList.push(newItem);
+      saveFriends();
+      renderOrnament(newItem);
+      nameInput.value = "";
+      nameInput.focus();
+    }
+
+    function takeScreenshot() {
+      const W = 600, H = 720;
+      const scale = 2; // Xuất ảnh độ phân giải cao 1200x1440
+      const canvas = document.createElement("canvas");
+      canvas.width = W * scale;
+      canvas.height = H * scale;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(scale, scale);
+
+      // 1. Nền bầu trời đêm
+      const bgGrad = ctx.createRadialGradient(W / 2, H, 10, W / 2, H / 2, H);
+      bgGrad.addColorStop(0, "#1b2735");
+      bgGrad.addColorStop(1, "#090a0f");
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // 2. Tuyết rơi trang trí
+      ctx.fillStyle = "#ffffff";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      for (let i = 0; i < 45; i++) {
+        const sx = Math.random() * W;
+        const sy = Math.random() * H;
+        const size = Math.random() * 12 + 8;
+        ctx.font = `${size}px sans-serif`;
+        ctx.globalAlpha = Math.random() * 0.6 + 0.25;
+        ctx.fillText("❄", sx, sy);
+      }
+      ctx.globalAlpha = 1;
+
+      // 3. Tiêu đề
+      ctx.save();
+      ctx.font = "bold 30px 'Segoe UI', sans-serif";
+      ctx.fillStyle = "#ffffff";
+      ctx.shadowColor = "#ffd700";
+      ctx.shadowBlur = 15;
+      ctx.fillText("🎄 Merry Christmas 🎄", W / 2, 65);
+      ctx.restore();
+
+      const ox = (W - 400) / 2;
+      const oy = 125;
+
+      function drawLayer(topY, halfW, height, color) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(ox + 200, oy + topY);
+        ctx.lineTo(ox + 200 - halfW, oy + topY + height);
+        ctx.lineTo(ox + 200 + halfW, oy + topY + height);
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.shadowColor = "rgba(0, 0, 0, 0.45)";
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetY = 6;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 4. Các tầng lá cây thông
+      drawLayer(260, 190, 180, "#073017");
+      drawLayer(165, 155, 160, "#093d1e");
+      drawLayer(90, 115, 130, "#0c4d26");
+      drawLayer(35, 75, 100, "#0f5c2e");
+
+      // 5. Thân cây
+      const trunkGrad = ctx.createLinearGradient(ox + 175, 0, ox + 225, 0);
+      trunkGrad.addColorStop(0, "#4a2c11");
+      trunkGrad.addColorStop(0.5, "#6b3f19");
+      trunkGrad.addColorStop(1, "#3b220c");
+      ctx.fillStyle = trunkGrad;
+      ctx.beginPath();
+      if (ctx.roundRect) {
+        ctx.roundRect(ox + 175, oy + 436, 50, 60, [0, 0, 8, 8]);
+      } else {
+        ctx.rect(ox + 175, oy + 436, 50, 60);
+      }
+      ctx.fill();
+
+      // 6. Ngôi sao trên đỉnh
+      ctx.save();
+      ctx.font = "46px 'Segoe UI', sans-serif";
+      ctx.fillStyle = "#ffd700";
+      ctx.shadowColor = "#ffd700";
+      ctx.shadowBlur = 22;
+      ctx.fillText("★", ox + 200, oy + 26);
+      ctx.restore();
+
+      // 7. Vẽ toàn bộ tên theo đúng vị trí đã kéo thả
+      friendsList.forEach(item => {
+        ctx.save();
+        ctx.font = "bold 13px 'Segoe UI', sans-serif";
+        const textWidth = ctx.measureText(item.name).width;
+        const pillW = textWidth + 24;
+        const pillH = 28;
+        const px = ox + item.x - pillW / 2;
+        const py = oy + item.y - pillH / 2;
+
+        ctx.shadowColor = "rgba(255, 255, 255, 0.55)";
+        ctx.shadowBlur = 12;
+        ctx.fillStyle = item.color;
+        ctx.beginPath();
+        if (ctx.roundRect) {
+          ctx.roundRect(px, py, pillW, pillH, 14);
+        } else {
+          ctx.rect(px, py, pillW, pillH);
+        }
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "#ffffff";
+        ctx.fillText(item.name, ox + item.x, oy + item.y + 1);
+        ctx.restore();
+      });
+
+      // 8. Tự động tải ảnh xuống
+      const link = document.createElement("a");
+      link.download = "cay-thong-noel.png";
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+
+      const snapBtn = document.getElementById("snapBtn");
+      snapBtn.textContent = "✅ Đã lưu ảnh!";
+      setTimeout(() => { snapBtn.textContent = "📸 Chụp ảnh"; }, 1500);
+    }
+
+    document.getElementById("addBtn").onclick = addFriend;
+    document.getElementById("snapBtn").onclick = takeScreenshot;
+    nameInput.onkeydown = (e) => { if (e.key === "Enter") addFriend(); };
+
+    document.getElementById("hideBtn").onclick = () => {
+      document.getElementById("controls").style.display = "none";
+      document.getElementById("hint").style.display = "none";
+    };
+    document.body.ondblclick = () => {
+      document.getElementById("controls").style.display = "flex";
+      document.getElementById("hint").style.display = "block";
+    };
+
+    friendsList.forEach(renderOrnament);
+
+    setInterval(() => {
+      const snow = document.createElement("div");
+      snow.className = "snowflake";
+      snow.textContent = "❄";
+      snow.style.left = Math.random() * 100 + "vw";
+      snow.style.fontSize = (Math.random() * 12 + 8) + "px";
+      snow.style.opacity = Math.random() * 0.7 + 0.3;
+      snow.style.animationDuration = (Math.random() * 4 + 3) + "s";
+      document.body.appendChild(snow);
+      setTimeout(() => snow.remove(), 7000);
+    }, 150);
+  </script>
+</body>
+</html>
